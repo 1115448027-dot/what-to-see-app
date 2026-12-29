@@ -1,15 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>看甚麼呢｜智慧分科助理</title>
-  <!-- 載入 Tailwind CSS -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>看甚麼呢｜智慧分科助理（分頁式展示網站）</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Noto Sans TC 與 Inter 字體 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
@@ -22,969 +18,118 @@
             bggray: '#F8F9FA',
           },
           fontFamily: {
-            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    }
   </script>
   <style>
-    html {
-      scroll-behavior: smooth;
-      font-size: 16px;
-      transition: font-size 0.2s ease;
+    /* 分頁切換淡入動畫 */
+    .tab-page {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
     }
-    /* 大字體模式（樂齡友善） */
-    html.large-font {
-      font-size: 19px;
+    .tab-page.active {
+      display: block;
     }
-    /* 人體 SVG 互動區域樣式 */
-    .body-zone {
-      cursor: pointer;
-      transition: all 0.25s ease;
-      fill: #E2E8F0;
-      stroke: #94A3B8;
-      stroke-width: 1.5;
-    }
-    .body-zone:hover {
-      fill: rgba(78, 186, 159, 0.45);
-      stroke: #4EBA9F;
-      stroke-width: 2.5;
-    }
-    .body-zone.active {
-      fill: #4EBA9F;
-      stroke: #2C5E8A;
-      stroke-width: 2.5;
-    }
-    .body-zone.emergency-active {
-      fill: #FF6B6B;
-      stroke: #DC2626;
-      stroke-width: 2.5;
-    }
-    /* 柔和進場動畫 */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade-in {
-      animation: fadeIn 0.3s ease-out forwards;
+    .nav-btn.active {
+      background-color: #4EBA9F;
+      color: #ffffff;
     }
+    .body-part-btn { transition: all 0.2s ease; }
+    .body-part-btn:hover { transform: scale(1.03); }
+    .body-part-btn.active { background-color: #4EBA9F; color: white; border-color: #4EBA9F; }
+    /* 大字體模式 */
+    body.large-text { font-size: 18px; }
   </style>
 </head>
 <body class="bg-bggray text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- 頂部訊息提示（取代 alert） -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden max-w-sm bg-medblue text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-fade-in">
-    <svg class="w-5 h-5 text-mint shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-    <span id="toast-msg" class="text-sm font-medium">操作成功</span>
-  </div>
-
-  <!-- 1. 頂部導覽列 -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-      <!-- 品牌 Logo -->
-      <a href="#top" class="flex items-center gap-2.5 shrink-0">
-        <div class="w-10 h-10 rounded-xl bg-mint flex items-center justify-center text-white font-black text-lg shadow-md shadow-mint/30">
-          看
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="switchTab('home')" class="flex items-center gap-2.5 text-left">
+        <div class="w-9 h-9 rounded-xl bg-mint flex items-center justify-center text-white font-black text-lg shadow-sm">看</div>
+        <div>
+          <span class="font-bold text-lg text-medblue block leading-tight">看甚麼呢</span>
+          <span class="text-[11px] text-slate-400 block leading-none">智慧分科助理</span>
         </div>
-        <div class="leading-tight">
-          <span class="font-bold text-lg text-medblue block">看甚麼呢</span>
-          <span class="text-[11px] text-slate-500 hidden sm:block">智慧分科助理</span>
-        </div>
-      </a>
+      </button>
 
-      <!-- 快速跳轉連結 -->
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-        <a href="#simulator" class="hover:text-mint transition">症狀評估</a>
-        <a href="#clinics" class="hover:text-mint transition">周邊診所</a>
-        <a href="#journal" class="hover:text-mint transition">健康日誌</a>
-        <a href="#design-system" class="hover:text-mint transition">設計系統</a>
+      <!-- 分頁切換選單 -->
+      <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium text-slate-600">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn active px-3 py-1.5 rounded-full transition hover:bg-slate-100">首頁總覽</button>
+        <button onclick="switchTab('research')" data-tab="research" class="nav-btn px-3 py-1.5 rounded-full transition hover:bg-slate-100">痛點與受眾</button>
+        <button onclick="switchTab('architecture')" data-tab="architecture" class="nav-btn px-3 py-1.5 rounded-full transition hover:bg-slate-100">系統架構</button>
+        <button onclick="switchTab('design')" data-tab="design" class="nav-btn px-3 py-1.5 rounded-full transition hover:bg-slate-100">設計系統</button>
+        <button onclick="switchTab('prototype')" data-tab="prototype" class="nav-btn px-3 py-1.5 rounded-full border border-mint text-mint transition hover:bg-mint hover:text-white">互動體驗</button>
       </nav>
 
-      <!-- 大字體模式切換按鈕 -->
-      <div class="flex items-center gap-2">
-        <button
-          id="font-toggle-btn"
-          onclick="toggleFontSize()"
-          class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-mint/10 hover:border-mint text-medblue text-sm font-bold transition"
-          title="切換樂齡友善大字體模式"
-        >
-          <span id="font-label">A / A+</span>
-          <span class="text-xs font-normal text-slate-500 hidden sm:inline">大字體</span>
-        </button>
-      </div>
+      <!-- 樂齡友善字級切換 -->
+      <button onclick="toggleFontSize()" id="font-btn" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+        A+ 大字體
+      </button>
     </div>
   </header>
 
-  <main id="top" class="flex-1">
-    <!-- Hero 區塊 -->
-    <section class="bg-white border-b border-slate-200">
-      <div class="max-w-6xl mx-auto px-4 py-10 md:py-14 flex flex-col md:flex-row items-center justify-between gap-8">
-        <div class="max-w-2xl">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint/15 text-mint font-bold text-xs mb-3">
-            <span class="w-2 h-2 rounded-full bg-mint animate-pulse"></span>
-            智慧醫療看診分科建議 APP 互動原型
-          </span>
-          <h1 class="text-3xl md:text-4xl font-black text-medblue leading-tight mb-3">
-            身體不舒服，不知道該掛哪一科？<br />
-            <span class="text-mint">3 步驟找到最適合的科別</span>
-          </h1>
-          <p class="text-slate-600 text-base leading-relaxed">
-            透過直覺的 2D 人體圖示點選與動態症狀問答，即時分析潛在科別、檢傷分級與衛教重點，並自動生成「就診摘要卡」方便與醫師溝通。
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-3 shrink-0">
-          <a href="#simulator" class="px-6 py-3 rounded-xl bg-mint text-white font-bold shadow-lg shadow-mint/30 hover:bg-teal-600 transition">
-            開始症狀評估
-          </a>
-          <a href="#clinics" class="px-6 py-3 rounded-xl bg-slate-100 text-medblue font-bold hover:bg-slate-200 transition">
-            查詢周邊診所
-          </a>
-        </div>
-      </div>
-    </section>
+  <!-- 主要內容區（各獨立分頁） -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 md:py-12">
 
-    <!-- 2. 互動式症狀分科模擬器 -->
-    <section id="simulator" class="max-w-6xl mx-auto px-4 py-12">
-      <!-- 緊急狀況警示橫幅（預設隱藏，勾選危險徵兆時立即顯示） -->
-      <div
-        id="emergency-banner"
-        class="hidden mb-8 rounded-2xl bg-coralalert text-white p-5 shadow-lg shadow-coralalert/30 animate-fade-in"
-        role="alert"
-      >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-lg font-black">緊急狀況警示：建議立即撥打 119 或前往急診</h3>
-              <p class="text-sm text-white/95 mt-1" id="emergency-reason">
-                您勾選的症狀可能涉及急性危急狀況，請勿自行開車前往，建議立即聯繫緊急救護或由家人陪同就醫。
-              </p>
-            </div>
-          </div>
-          <a
-            href="tel:119"
-            class="px-5 py-2.5 rounded-xl bg-white text-coralalert font-black text-sm text-center shrink-0 hover:bg-slate-100 transition shadow"
-          >
-            立即撥打 119
-          </a>
-        </div>
-      </div>
-
-      <!-- 主卡片容器 -->
-      <div class="grid lg:grid-cols-12 gap-6 items-start">
-        <!-- 左側：步驟 1 & 2（身份切換 + 人體圖示 + 關鍵字搜尋） -->
-        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-6">
-          <!-- 步驟 1：身份切換 -->
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-sm font-bold text-medblue flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-medblue text-white text-xs flex items-center justify-center">1</span>
-                選擇評估對象
-              </span>
-              <span id="target-hint" class="text-xs text-slate-500">適用一般成人建議</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button onclick="setTarget('本人')" data-target="本人" class="target-btn py-2.5 px-3 rounded-xl font-bold text-sm border-2 border-mint bg-mint text-white transition">
-                本人
-              </button>
-              <button onclick="setTarget('兒童')" data-target="兒童" class="target-btn py-2.5 px-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-mint transition">
-                兒童
-              </button>
-              <button onclick="setTarget('長輩')" data-target="長輩" class="target-btn py-2.5 px-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-mint transition">
-                長輩
-              </button>
-            </div>
-          </div>
-
-          <!-- 步驟 2：2D 人體圖示 -->
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-sm font-bold text-medblue flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-medblue text-white text-xs flex items-center justify-center">2</span>
-                點選不適部位
-              </span>
-              <!-- 正面 / 背面切換 -->
-              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">
-                <button id="view-front-btn" onclick="setBodyView('front')" class="px-2.5 py-1 rounded-md bg-white text-medblue shadow-sm transition">
-                  正面
-                </button>
-                <button id="view-back-btn" onclick="setBodyView('back')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-medblue transition">
-                  背面
-                </button>
-              </div>
-            </div>
-
-            <!-- 關鍵字快速搜尋框 -->
-            <div class="relative mb-4">
-              <input
-                type="text"
-                id="symptom-search"
-                oninput="handleSearch(this.value)"
-                placeholder="輸入關鍵字（如：頭痛、胃痛、胸悶、膝蓋）"
-                class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-bggray border border-slate-200 text-sm focus:outline-none focus:border-mint focus:ring-2 focus:ring-mint/20 transition"
-              />
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-
-            <!-- 簡約扁平風 SVG 人體圖 -->
-            <div class="bg-bggray rounded-2xl p-4 flex flex-col items-center justify-center border border-slate-100">
-              <svg id="body-svg" viewBox="0 0 220 340" class="w-48 h-auto select-none">
-                <!-- 頭部 -->
-                <circle id="zone-head" class="body-zone" cx="110" cy="40" r="24" onclick="selectPart('head')" />
-                <text x="110" y="44" text-anchor="middle" class="text-[11px] font-bold fill-slate-700 pointer-events-none" id="label-head">頭部</text>
-
-                <!-- 頸部 -->
-                <rect x="100" y="65" width="20" height="14" rx="4" fill="#CBD5E1" />
-
-                <!-- 胸口 / 上背 -->
-                <rect id="zone-chest" class="body-zone" x="72" y="80" width="76" height="58" rx="14" onclick="selectPart('chest')" />
-                <text x="110" y="113" text-anchor="middle" class="text-[12px] font-bold fill-slate-700 pointer-events-none" id="label-chest">胸口</text>
-
-                <!-- 腹部 / 下背腰部 -->
-                <rect id="zone-abdomen" class="body-zone active" x="74" y="142" width="72" height="58" rx="12" onclick="selectPart('abdomen')" />
-                <text x="110" y="175" text-anchor="middle" class="text-[12px] font-bold fill-white pointer-events-none" id="label-abdomen">腹部</text>
-
-                <!-- 左手臂（關節/四肢） -->
-                <rect id="zone-arm-l" class="body-zone" x="38" y="84" width="28" height="106" rx="14" onclick="selectPart('joint')" />
-                <!-- 右手臂（關節/四肢） -->
-                <rect id="zone-arm-r" class="body-zone" x="154" y="84" width="28" height="106" rx="14" onclick="selectPart('joint')" />
-
-                <!-- 左腿（關節/四肢） -->
-                <rect id="zone-leg-l" class="body-zone" x="76" y="206" width="30" height="118" rx="14" onclick="selectPart('joint')" />
-                <!-- 右腿（關節/四肢） -->
-                <rect id="zone-leg-r" class="body-zone" x="114" y="206" width="30" height="118" rx="14" onclick="selectPart('joint')" />
-                <text x="110" y="268" text-anchor="middle" class="text-[11px] font-bold fill-slate-600 pointer-events-none" id="label-joint">關節四肢</text>
-              </svg>
-
-              <!-- 快速按鈕輔助點擊 -->
-              <div class="grid grid-cols-4 gap-1.5 w-full mt-3">
-                <button onclick="selectPart('head')" data-part-btn="head" class="part-pill py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:border-mint transition">頭部</button>
-                <button onclick="selectPart('chest')" data-part-btn="chest" class="part-pill py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:border-mint transition">胸口</button>
-                <button onclick="selectPart('abdomen')" data-part-btn="abdomen" class="part-pill py-1.5 rounded-lg text-xs font-bold border border-mint bg-mint text-white transition">腹部</button>
-                <button onclick="selectPart('joint')" data-part-btn="joint" class="part-pill py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:border-mint transition">關節四肢</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右側：步驟 3 & 4（動態問答 + 評估結果與就診摘要卡） -->
-        <div class="lg:col-span-7 space-y-6">
-          <!-- 步驟 3：動態問答與症狀細調 -->
-          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-sm font-bold text-medblue flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-medblue text-white text-xs flex items-center justify-center">3</span>
-                勾選疼痛類型與伴隨症狀（可複選）
-              </span>
-              <span id="selected-part-badge" class="px-3 py-1 rounded-full bg-mint/15 text-mint text-xs font-bold">
-                目前部位：腹部
-              </span>
-            </div>
-            <div id="symptom-checkboxes" class="grid sm:grid-cols-2 gap-3">
-              <!-- 由 JS 動態產生 -->
-            </div>
-          </div>
-
-          <!-- 步驟 4：評估結果與「就診摘要卡」 -->
-          <div id="summary-card-container" class="bg-white rounded-3xl border-2 border-mint/40 p-6 shadow-md animate-fade-in">
-            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="w-6 h-6 rounded-full bg-mint text-white text-xs font-bold flex items-center justify-center">4</span>
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">AI 智慧評估結果與就診摘要卡</span>
-                </div>
-                <h2 id="res-dept" class="text-2xl font-black text-medblue">胃腸肝膽科</h2>
-                <p id="res-subdept" class="text-sm text-slate-500 mt-0.5">次要推薦：一般內科（75%）</p>
-              </div>
-              <div class="text-right">
-                <span id="res-match" class="inline-block px-3 py-1 rounded-full bg-medblue text-white font-bold text-sm mb-1.5">
-                  匹配度 92%
-                </span>
-                <br />
-                <span id="res-level" class="inline-block px-3 py-1 rounded-full bg-mint/15 text-mint font-bold text-xs">
-                  建議：一般門診／診所
-                </span>
-              </div>
-            </div>
-
-            <!-- 摘要卡內容 -->
-            <div class="py-4 space-y-3 text-sm">
-              <div class="grid sm:grid-cols-2 gap-3 bg-bggray p-4 rounded-2xl border border-slate-100">
-                <div>
-                  <p class="text-xs text-slate-400 font-medium">評估對象</p>
-                  <p id="card-target" class="font-bold text-medblue mt-0.5">本人</p>
-                </div>
-                <div>
-                  <p class="text-xs text-slate-400 font-medium">不適部位</p>
-                  <p id="card-part" class="font-bold text-medblue mt-0.5">腹部</p>
-                </div>
-                <div class="sm:col-span-2">
-                  <p class="text-xs text-slate-400 font-medium">勾選症狀與特徵</p>
-                  <p id="card-symptoms" class="font-medium text-slate-700 mt-0.5">尚未勾選特定伴隨症狀</p>
-                </div>
-              </div>
-
-              <div class="bg-amberalert/10 border border-amberalert/30 p-3.5 rounded-xl text-slate-700">
-                <strong class="text-amberalert">衛教與就醫觀察建議：</strong>
-                <span id="card-advice">建議留意疼痛是否發生在飯後、是否有發燒、噁心或排便習慣改變，就醫時可主動告知醫師持續時間。</span>
-              </div>
-            </div>
-
-            <!-- 操作按鈕 -->
-            <div class="flex flex-wrap gap-3 pt-2">
-              <button
-                onclick="copySummary()"
-                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-medblue text-white font-bold text-sm hover:bg-slate-800 transition shadow-sm"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                複製摘要文字
-              </button>
-              <button
-                onclick="saveToJournal()"
-                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-mint text-white font-bold text-sm hover:bg-teal-600 transition shadow-sm"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                加入健康日誌
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. 周邊診所與資源導流 -->
-    <section id="clinics" class="bg-white border-y border-slate-200 py-12">
-      <div class="max-w-6xl mx-auto px-4">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <span class="text-xs font-bold text-mint uppercase tracking-wider">醫療資源導流</span>
-            <h2 class="text-2xl md:text-3xl font-bold text-medblue mt-1">周邊診所與醫院推薦</h2>
-            <p class="text-sm text-slate-500 mt-1">
-              依據目前推薦科別（<strong id="clinic-filter-label" class="text-mint">胃腸肝膽科</strong>）自動篩選模擬清單
-            </p>
-          </div>
-          <button
-            onclick="toggleShowAllClinics()"
-            id="show-all-clinics-btn"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-medblue hover:bg-slate-50 transition shrink-0"
-          >
-            顯示全部科別院所
-          </button>
-        </div>
-
-        <div id="clinics-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <!-- 由 JS 動態產生 -->
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. 健康日誌與歷史紀錄 -->
-    <section id="journal" class="max-w-6xl mx-auto px-4 py-12">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+    <!-- ==================== 分頁 1：首頁總覽 ==================== -->
+    <section id="tab-home" class="tab-page active">
+      <div class="bg-white rounded-3xl border border-slate-200 p-8 md:p-14 shadow-sm grid md:grid-cols-2 gap-10 items-center">
         <div>
-          <span class="text-xs font-bold text-medblue uppercase tracking-wider">歷史追蹤</span>
-          <h2 class="text-2xl md:text-3xl font-bold text-medblue mt-1">健康日誌與評估紀錄</h2>
-          <p class="text-sm text-slate-500 mt-1">保留您儲存的症狀摘要，方便回診追蹤病情變化。</p>
-        </div>
-        <span id="journal-count" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-200 text-slate-700">
-          共 1 筆紀錄
-        </span>
-      </div>
-
-      <div id="journal-list" class="space-y-3">
-        <!-- 由 JS 動態產生 -->
-      </div>
-    </section>
-
-    <!-- 5. 精簡設計系統色票與免責聲明 -->
-    <section id="design-system" class="bg-slate-900 text-white py-12">
-      <div class="max-w-6xl mx-auto px-4">
-        <h2 class="text-xl font-bold mb-5">設計系統色彩計畫（Design System）</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-          <div class="rounded-xl overflow-hidden bg-slate-800 border border-slate-700">
-            <div class="h-12 bg-mint"></div>
-            <div class="p-3">
-              <p class="font-bold text-sm">薄荷綠 Mint</p>
-              <p class="text-xs text-slate-400">#4EBA9F</p>
-            </div>
-          </div>
-          <div class="rounded-xl overflow-hidden bg-slate-800 border border-slate-700">
-            <div class="h-12 bg-medblue"></div>
-            <div class="p-3">
-              <p class="font-bold text-sm">沉穩藍 MedBlue</p>
-              <p class="text-xs text-slate-400">#2C5E8A</p>
-            </div>
-          </div>
-          <div class="rounded-xl overflow-hidden bg-slate-800 border border-slate-700">
-            <div class="h-12 flex">
-              <div class="w-1/2 bg-amberalert"></div>
-              <div class="w-1/2 bg-coralalert"></div>
-            </div>
-            <div class="p-3">
-              <p class="font-bold text-sm">暖橘 / 珊瑚紅</p>
-              <p class="text-xs text-slate-400">#FF9F43 / #FF6B6B</p>
-            </div>
-          </div>
-          <div class="rounded-xl overflow-hidden bg-slate-800 border border-slate-700">
-            <div class="h-12 bg-bggray"></div>
-            <div class="p-3">
-              <p class="font-bold text-sm">暖灰背景 BgGray</p>
-              <p class="text-xs text-slate-400">#F8F9FA</p>
-            </div>
-          </div>
-        </div>
-        <div class="border-t border-slate-800 pt-6 text-xs text-slate-400 leading-relaxed flex flex-col sm:flex-row justify-between gap-4">
-          <p>
-            <strong>免責聲明：</strong>本結果由 AI 輔助衛教資料庫分析提供，僅供參考，非正式醫療診斷。如有劇烈不適或緊急徵兆，請立即前往急診或撥打 119。
+          <span class="inline-block px-3 py-1 rounded-full bg-mint/10 text-mint font-bold text-xs tracking-wider mb-4">
+            智慧醫療看診分科建議 APP 企劃
+          </span>
+          <h1 class="text-4xl md:text-5xl font-black text-medblue leading-tight mb-4">
+            看甚麼呢？<br>
+            <span class="text-mint">症狀對照不走彎路</span>
+          </h1>
+          <p class="text-base md:text-lg text-slate-600 leading-relaxed mb-8">
+            「讓就醫不再迷惘，精準導引醫療資源的第一步。」透過直覺的症狀輸入與 AI 輔助分析，幫助使用者在最短時間內找到最匹配的醫療科別與就醫建議。
           </p>
-          <p class="shrink-0">© 2026 看甚麼呢｜智慧分科助理</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    // ====== 資料定義 ======
-    const partData = {
-      head: {
-        label: '頭部',
-        backLabel: '後腦／頭頸',
-        dept: '神經內科',
-        subdept: '家醫科',
-        baseMatch: 86,
-        level: '建議：一般門診／診所',
-        advice: '紀錄頭痛發生的時間點、是否為單側搏動性疼痛，或伴隨畏光、噁心等前兆。',
-        targetAdvice: {
-          '兒童': '兒童頭痛若伴隨精神萎靡、持續發燒或嘔吐，建議優先至小兒科評估。',
-          '長輩': '長輩突發劇烈頭痛或伴隨口齒不清、手腳無力，請務必警惕中風前兆並儘速就醫。'
-        },
-        symptoms: [
-          { id: 'h1', label: '單側抽痛／偏頭痛', weight: 6, emergency: false },
-          { id: 'h2', label: '伴隨發燒與頸部僵硬', weight: 10, emergency: true, reason: '頭痛伴隨發燒與頸部僵硬，可能需排除腦膜炎等急性感染風險。' },
-          { id: 'h3', label: '視力模糊或單側肢體無力', weight: 12, emergency: true, reason: '突發視力模糊或肢體無力為急性神經系統警訊，建議立即前往急診評估。' },
-          { id: 'h4', label: '肩頸緊繃引發悶痛', weight: 4, emergency: false }
-        ]
-      },
-      chest: {
-        label: '胸口',
-        backLabel: '上背／胸腔',
-        dept: '心臟內科',
-        subdept: '胸腔內科',
-        baseMatch: 88,
-        level: '建議：醫院門診評估',
-        advice: '留意胸悶發作時是否與運動、情緒或姿勢變化有關，並避免在檢查前過度勞累。',
-        targetAdvice: {
-          '兒童': '兒童胸痛多與肌肉拉傷或呼吸道有關，可優先諮詢小兒科或小兒心臟科。',
-          '長輩': '長輩若有三高病史且出現胸悶不適，建議儘速安排心電圖等心臟科檢查。'
-        },
-        symptoms: [
-          { id: 'c1', label: '胸悶伴隨冒冷汗／呼吸急促', weight: 12, emergency: true, reason: '胸痛或胸悶伴隨冒冷汗與呼吸急促，高度懷疑急性心肌梗塞等危急狀況，請立即撥打 119！' },
-          { id: 'c2', label: '心悸、心跳明顯不規則', weight: 6, emergency: false },
-          { id: 'c3', label: '深呼吸或按壓時刺痛', weight: 3, emergency: false },
-          { id: 'c4', label: '疼痛延伸至左肩或下巴', weight: 11, emergency: true, reason: '胸部疼痛放射至左肩或下巴屬於典型高風險警訊，建議立即急診就醫。' }
-        ]
-      },
-      abdomen: {
-        label: '腹部',
-        backLabel: '下背／腰部',
-        dept: '胃腸肝膽科',
-        subdept: '一般內科',
-        baseMatch: 88,
-        level: '建議：一般門診／診所',
-        advice: '建議留意疼痛是否發生在飯後、是否有發燒、噁心或排便習慣改變，就醫時可主動告知醫師持續時間。',
-        targetAdvice: {
-          '兒童': '兒童腹痛若伴隨哭鬧不止、反覆嘔吐或血便，建議立即至小兒科或急診。',
-          '長輩': '長輩腹痛症狀有時較不典型，若持續超過 24 小時建議儘早由醫師檢查。'
-        },
-        symptoms: [
-          { id: 'a1', label: '飯後右上腹或胃部悶痛', weight: 4, emergency: false },
-          { id: 'a2', label: '伴隨腹瀉或噁心想吐', weight: 3, emergency: false },
-          { id: 'a3', label: '高燒不退且右下腹劇痛', weight: 11, emergency: true, reason: '高燒伴隨右下腹劇痛，可能涉及急性闌尾炎或腹腔內感染，建議立即就醫急診。' },
-          { id: 'a4', label: '輕微脹氣或食慾不振', weight: 2, emergency: false }
-        ]
-      },
-      joint: {
-        label: '關節四肢',
-        backLabel: '四肢／筋骨',
-        dept: '骨科',
-        subdept: '復健科',
-        baseMatch: 85,
-        level: '建議：一般門診／診所',
-        advice: '紀錄是否有近期外傷或過度使用史，急性紅腫時可先適度休息與冰敷觀察。',
-        targetAdvice: {
-          '兒童': '兒童關節痛若伴隨跛行或發燒，建議由小兒科或小兒骨科進一步評估。',
-          '長輩': '長輩關節退化或跌倒後疼痛，若無法負重行走請儘速照 X 光確認。'
-        },
-        symptoms: [
-          { id: 'j1', label: '關節紅腫熱痛、活動受限', weight: 6, emergency: false },
-          { id: 'j2', label: '晨間僵硬超過 30 分鐘', weight: 5, emergency: false },
-          { id: 'j3', label: '跌倒後劇痛且明顯變形', weight: 12, emergency: true, reason: '外傷後劇痛與變形高度懷疑骨折或脫臼，請先固定患部並立即前往急診。' },
-          { id: 'j4', label: '運動後痠痛或輕微拉傷', weight: 3, emergency: false }
-        ]
-      }
-    };
-
-    const clinicsData = [
-      {
-        id: 1,
-        name: '安康胃腸肝膽專科診所',
-        dept: '胃腸肝膽科',
-        address: '桃園市中壢區元化路 128 號',
-        phone: '(03) 422-1234',
-        progress: '目前看診：18 號（約等待 15 分鐘）',
-        distance: '450m',
-        fav: true
-      },
-      {
-        id: 2,
-        name: '仁愛綜合醫院 內科部',
-        dept: '胃腸肝膽科',
-        address: '桃園市中壢區中央西路 250 號',
-        phone: '(03) 491-5678',
-        progress: '目前看診：32 號（約等待 25 分鐘）',
-        distance: '1.2km',
-        fav: false
-      },
-      {
-        id: 3,
-        name: '晨曦神經內科診所',
-        dept: '神經內科',
-        address: '桃園市中壢區新生路 88 號',
-        phone: '(03) 425-8899',
-        progress: '目前看診：12 號（約等待 10 分鐘）',
-        distance: '620m',
-        fav: false
-      },
-      {
-        id: 4,
-        name: '安心心臟內科暨家醫診所',
-        dept: '心臟內科',
-        address: '桃園市中壢區延平路 310 號',
-        phone: '(03) 452-3311',
-        progress: '目前看診：21 號（約等待 20 分鐘）',
-        distance: '850m',
-        fav: false
-      },
-      {
-        id: 5,
-        name: '力行骨科復健專科診所',
-        dept: '骨科',
-        address: '桃園市中壢區中山路 196 號',
-        phone: '(03) 427-6622',
-        progress: '目前看診：45 號（約等待 30 分鐘）',
-        distance: '530m',
-        fav: false
-      }
-    ];
-
-    // ====== 應用狀態 ======
-    let currentTarget = '本人';
-    let currentPart = 'abdomen';
-    let currentView = 'front';
-    let selectedSymptoms = new Set();
-    let showAllClinics = false;
-    let journalRecords = [
-      {
-        id: 1001,
-        date: '2026/12/28 19:30',
-        target: '本人',
-        part: '腹部',
-        dept: '胃腸肝膽科',
-        match: 92,
-        symptoms: '飯後右上腹或胃部悶痛、輕微脹氣或食慾不振',
-        level: '一般門診／診所'
-      }
-    ];
-
-    // ====== 輔助提示 ======
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2600);
-    }
-
-    // ====== 大字體模式 ======
-    function toggleFontSize() {
-      const html = document.documentElement;
-      html.classList.toggle('large-font');
-      const isLarge = html.classList.contains('large-font');
-      document.getElementById('font-label').textContent = isLarge ? 'A+ (開)' : 'A / A+';
-      showToast(isLarge ? '已開啟樂齡友善大字體模式' : '已恢復標準字體大小');
-    }
-
-    // ====== 步驟 1：身份切換 ======
-    function setTarget(target) {
-      currentTarget = target;
-      document.querySelectorAll('.target-btn').forEach(btn => {
-        if (btn.dataset.target === target) {
-          btn.className = 'target-btn py-2.5 px-3 rounded-xl font-bold text-sm border-2 border-mint bg-mint text-white transition';
-        } else {
-          btn.className = 'target-btn py-2.5 px-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-mint transition';
-        }
-      });
-      const hintMap = {
-        '本人': '適用一般成人建議',
-        '兒童': '已調整為兒童友善衛教',
-        '長輩': '已強化樂齡風險提醒'
-      };
-      document.getElementById('target-hint').textContent = hintMap[target];
-      updateResultCard();
-    }
-
-    // ====== 人體正反面切換 ======
-    function setBodyView(view) {
-      currentView = view;
-      const frontBtn = document.getElementById('view-front-btn');
-      const backBtn = document.getElementById('view-back-btn');
-      if (view === 'front') {
-        frontBtn.className = 'px-2.5 py-1 rounded-md bg-white text-medblue shadow-sm transition';
-        backBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-medblue transition';
-        document.getElementById('label-head').textContent = '頭部';
-        document.getElementById('label-chest').textContent = '胸口';
-        document.getElementById('label-abdomen').textContent = '腹部';
-        document.getElementById('label-joint').textContent = '關節四肢';
-      } else {
-        backBtn.className = 'px-2.5 py-1 rounded-md bg-white text-medblue shadow-sm transition';
-        frontBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-medblue transition';
-        document.getElementById('label-head').textContent = '後腦';
-        document.getElementById('label-chest').textContent = '上背';
-        document.getElementById('label-abdomen').textContent = '下背腰';
-        document.getElementById('label-joint').textContent = '四肢筋骨';
-      }
-      renderCheckboxes();
-      updateResultCard();
-    }
-
-    // ====== 關鍵字搜尋 ======
-    function handleSearch(keyword) {
-      const kw = keyword.trim();
-      if (!kw) return;
-      if (kw.includes('頭') || kw.includes('暈') || kw.includes('偏頭痛')) selectPart('head');
-      else if (kw.includes('胸') || kw.includes('心') || kw.includes('喘') || kw.includes('悸')) selectPart('chest');
-      else if (kw.includes('腹') || kw.includes('胃') || kw.includes('肚') || kw.includes('吐') || kw.includes('瀉') || kw.includes('腰')) selectPart('abdomen');
-      else if (kw.includes('骨') || kw.includes('關節') || kw.includes('膝') || kw.includes('手') || kw.includes('腳') || kw.includes('痠')) selectPart('joint');
-    }
-
-    // ====== 步驟 2：選取部位 ======
-    function selectPart(part) {
-      currentPart = part;
-      selectedSymptoms.clear();
-
-      // 更新按鈕樣式
-      document.querySelectorAll('.part-pill').forEach(btn => {
-        if (btn.dataset.partBtn === part) {
-          btn.className = 'part-pill py-1.5 rounded-lg text-xs font-bold border border-mint bg-mint text-white transition';
-        } else {
-          btn.className = 'part-pill py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:border-mint transition';
-        }
-      });
-
-      updateSvgHighlight(false);
-      renderCheckboxes();
-      updateResultCard();
-      renderClinics();
-    }
-
-    function updateSvgHighlight(isEmergency) {
-      document.querySelectorAll('.body-zone').forEach(z => {
-        z.classList.remove('active', 'emergency-active');
-      });
-      const cls = isEmergency ? 'emergency-active' : 'active';
-      if (currentPart === 'joint') {
-        ['zone-arm-l', 'zone-arm-r', 'zone-leg-l', 'zone-leg-r'].forEach(id => {
-          document.getElementById(id).classList.add(cls);
-        });
-      } else {
-        document.getElementById('zone-' + currentPart).classList.add(cls);
-      }
-
-      // 更新文字顏色對比
-      ['head', 'chest', 'abdomen'].forEach(p => {
-        const el = document.getElementById('label-' + p);
-        if (p === currentPart) {
-          el.classList.remove('fill-slate-700');
-          el.classList.add('fill-white');
-        } else {
-          el.classList.remove('fill-white');
-          el.classList.add('fill-slate-700');
-        }
-      });
-    }
-
-    // ====== 步驟 3：產生動態問答核取方塊 ======
-    function renderCheckboxes() {
-      const info = partData[currentPart];
-      const partLabel = currentView === 'front' ? info.label : info.backLabel;
-      document.getElementById('selected-part-badge').textContent = `目前部位：${partLabel}`;
-
-      const container = document.getElementById('symptom-checkboxes');
-      container.innerHTML = info.symptoms.map(s => {
-        const checked = selectedSymptoms.has(s.id);
-        const borderClass = checked
-          ? (s.emergency ? 'border-coralalert bg-coralalert/10' : 'border-mint bg-mint/10')
-          : 'border-slate-200 bg-bggray hover:border-mint';
-        return `
-          <label class="flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition ${borderClass}">
-            <input
-              type="checkbox"
-              class="mt-0.5 w-4 h-4 accent-mint rounded"
-              ${checked ? 'checked' : ''}
-              onchange="toggleSymptom('${s.id}')"
-            />
-            <div class="text-sm">
-              <span class="font-bold ${s.emergency && checked ? 'text-coralalert' : 'text-slate-700'}">${s.label}</span>
-              ${s.emergency ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-coralalert/15 text-coralalert text-[10px] font-bold">高風險徵兆</span>' : ''}
-            </div>
-          </label>
-        `;
-      }).join('');
-    }
-
-    function toggleSymptom(id) {
-      if (selectedSymptoms.has(id)) selectedSymptoms.delete(id);
-      else selectedSymptoms.add(id);
-      renderCheckboxes();
-      updateResultCard();
-    }
-
-    // ====== 步驟 4：更新評估結果與摘要卡 ======
-    function updateResultCard() {
-      const info = partData[currentPart];
-      const partLabel = currentView === 'front' ? info.label : info.backLabel;
-
-      let matchScore = info.baseMatch;
-      let isEmergency = false;
-      let emergencyReason = '';
-      const chosenLabels = [];
-
-      info.symptoms.forEach(s => {
-        if (selectedSymptoms.has(s.id)) {
-          matchScore += s.weight;
-          chosenLabels.push(s.label);
-          if (s.emergency) {
-            isEmergency = true;
-            emergencyReason = s.reason;
-          }
-        }
-      });
-
-      matchScore = Math.min(99, matchScore);
-      const subMatch = Math.max(55, matchScore - 17);
-
-      // 更新急診警示橫幅
-      const banner = document.getElementById('emergency-banner');
-      if (isEmergency) {
-        banner.classList.remove('hidden');
-        document.getElementById('emergency-reason').textContent = emergencyReason;
-      } else {
-        banner.classList.add('hidden');
-      }
-
-      updateSvgHighlight(isEmergency);
-
-      // 更新推薦科別與標籤
-      const deptText = isEmergency ? `${info.dept}／急診醫學科` : info.dept;
-      document.getElementById('res-dept').textContent = deptText;
-      document.getElementById('res-subdept').textContent = `次要推薦：${info.subdept}（${subMatch}%）`;
-      document.getElementById('res-match').textContent = `匹配度 ${matchScore}%`;
-
-      const lvlEl = document.getElementById('res-level');
-      if (isEmergency) {
-        lvlEl.textContent = '⚠️ 檢傷建議：立即就醫／急診';
-        lvlEl.className = 'inline-block px-3 py-1 rounded-full bg-coralalert text-white font-bold text-xs';
-      } else {
-        lvlEl.textContent = info.level;
-        lvlEl.className = 'inline-block px-3 py-1 rounded-full bg-mint/15 text-mint font-bold text-xs';
-      }
-
-      // 摘要卡細節
-      document.getElementById('card-target').textContent = currentTarget;
-      document.getElementById('card-part').textContent = partLabel;
-      document.getElementById('card-symptoms').textContent = chosenLabels.length > 0 ? chosenLabels.join('、') : '尚未勾選特定伴隨症狀';
-
-      let adviceText = info.advice;
-      if (currentTarget !== '本人' && info.targetAdvice[currentTarget]) {
-        adviceText = info.targetAdvice[currentTarget];
-      }
-      document.getElementById('card-advice').textContent = adviceText;
-    }
-
-    // ====== 複製摘要文字 ======
-    function copySummary() {
-      const dept = document.getElementById('res-dept').textContent;
-      const match = document.getElementById('res-match').textContent;
-      const level = document.getElementById('res-level').textContent;
-      const target = document.getElementById('card-target').textContent;
-      const part = document.getElementById('card-part').textContent;
-      const symptoms = document.getElementById('card-symptoms').textContent;
-      const advice = document.getElementById('card-advice').textContent;
-
-      const text = `【看甚麼呢｜就診摘要卡】\n評估對象：${target}\n不適部位：${part}\n症狀描述：${symptoms}\n優先推薦科別：${dept}（${match}）\n${level}\n衛教建議：${advice}\n※ 僅供參考，非正式醫療診斷。`;
-
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('已複製就診摘要文字！可直接貼給家人或醫師。');
-      } catch (e) {
-        showToast('複製失敗，請手動選取文字複製。');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    // ====== 加入健康日誌 ======
-    function saveToJournal() {
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const matchText = document.getElementById('res-match').textContent.replace(/[^0-9]/g, '');
-      journalRecords.unshift({
-        id: Date.now(),
-        date: dateStr,
-        target: currentTarget,
-        part: document.getElementById('card-part').textContent,
-        dept: document.getElementById('res-dept').textContent,
-        match: Number(matchText) || 88,
-        symptoms: document.getElementById('card-symptoms').textContent,
-        level: document.getElementById('res-level').textContent
-      });
-      renderJournal();
-      showToast('已儲存至「健康日誌與歷史紀錄」！');
-    }
-
-    function deleteJournal(id) {
-      journalRecords = journalRecords.filter(r => r.id !== id);
-      renderJournal();
-      showToast('已刪除該筆紀錄');
-    }
-
-    function renderJournal() {
-      const list = document.getElementById('journal-list');
-      document.getElementById('journal-count').textContent = `共 ${journalRecords.length} 筆紀錄`;
-
-      if (journalRecords.length === 0) {
-        list.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-400 text-sm">目前尚無評估紀錄，可於上方「就診摘要卡」點擊「加入健康日誌」。</div>`;
-        return;
-      }
-
-      list.innerHTML = journalRecords.map(r => `
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm animate-fade-in">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="text-slate-400 font-medium">${r.date}</span>
-              <span class="px-2 py-0.5 rounded-full bg-medblue/10 text-medblue font-bold">${r.target}</span>
-              <span class="px-2 py-0.5 rounded-full bg-mint/15 text-mint font-bold">${r.part}</span>
-            </div>
-            <h4 class="font-bold text-medblue text-base">
-              推薦科別：${r.dept}
-              <span class="text-xs font-normal text-slate-500 ml-1">（匹配度 ${r.match}%）</span>
-            </h4>
-            <p class="text-sm text-slate-600">症狀：${r.symptoms}</p>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${r.level.includes('急診') ? 'bg-coralalert/15 text-coralalert' : 'bg-slate-100 text-slate-600'}">
-              ${r.level}
-            </span>
-            <button
-              onclick="deleteJournal(${r.id})"
-              class="p-2 rounded-lg text-slate-400 hover:text-coralalert hover:bg-coralalert/10 transition"
-              title="刪除此筆紀錄"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="switchTab('prototype')" class="px-6 py-3 rounded-xl bg-mint text-white font-bold shadow-md shadow-mint/30 hover:bg-teal-600 transition">
+              立即體驗分科模擬器 →
+            </button>
+            <button onclick="switchTab('research')" class="px-6 py-3 rounded-xl bg-slate-100 text-medblue font-bold hover:bg-slate-200 transition">
+              查看設計依據
             </button>
           </div>
         </div>
-      `).join('');
-    }
 
-    // ====== 周邊診所清單 ======
-    function toggleShowAllClinics() {
-      showAllClinics = !showAllClinics;
-      document.getElementById('show-all-clinics-btn').textContent = showAllClinics
-        ? '僅顯示目前推薦科別'
-        : '顯示全部科別院所';
-      renderClinics();
-    }
-
-    function toggleClinicFav(id) {
-      const target = clinicsData.find(c => c.id === id);
-      if (target) {
-        target.fav = !target.fav;
-        renderClinics();
-        showToast(target.fav ? `已收藏「${target.name}」` : `已取消收藏「${target.name}」`);
-      }
-    }
-
-    function bookClinic(name) {
-      showToast(`已模擬送出「${name}」線上預約掛號！`);
-    }
-
-    function renderClinics() {
-      const currentDept = partData[currentPart].dept;
-      document.getElementById('clinic-filter-label').textContent = showAllClinics ? '全部科別' : currentDept;
-
-      const filtered = showAllClinics
-        ? clinicsData
-        : clinicsData.filter(c => c.dept === currentDept);
-
-      const grid = document.getElementById('clinics-grid');
-      grid.innerHTML = filtered.map(c => `
-        <div class="bg-bggray rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4 hover:border-mint transition">
-          <div>
-            <div class="flex items-start justify-between gap-2 mb-2">
-              <span class="px-2.5 py-0.5 rounded-full bg-medblue/10 text-medblue text-xs font-bold">${c.dept}</span>
-              <button onclick="toggleClinicFav(${c.id})" class="p-1 rounded-full hover:bg-slate-200/60 transition" title="收藏院所">
-                <svg class="w-5 h-5 ${c.fav ? 'fill-coralalert text-coralalert' : 'text-slate-400'}" fill="${c.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
-              </button>
-            </div>
-            <h3 class="font-bold text-lg text-medblue">${c.name}</h3>
-            <p class="text-xs text-slate-500 mt-1">${c.address}（距離 ${c.distance}）</p>
-            <p class="text-xs text-slate-500 mt-0.5">電話：${c.phone}</p>
-            <div class="mt-3 px-3 py-2 rounded-xl bg-white border border-slate-100 text-xs font-bold text-mint">
-              ${c.progress}
-            </div>
+        <!-- 右側預覽卡片 -->
+        <div class="bg-bggray p-6 rounded-3xl border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold text-slate-500">核心產出：就診摘要卡</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-mint/20 text-mint text-xs font-bold">一般門診</span>
           </div>
-          <button
-            onclick="bookClinic('${c.name}')"
-            class="w-full py-2.5 rounded-xl bg-medblue text-white text-sm font-bold hover:bg-slate-800 transition"
-          >
-            模擬預約掛號
-          </button>
+          <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-xs text-slate-400">第一推薦科別</p>
+                <h3 class="text-xl font-bold text-medblue">胃腸肝膽科</h3>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-amberalert/20 text-amberalert font-bold text-sm">匹配度 92%</span>
+            </div>
+            <div class="text-sm text-slate-600 border-t border-slate-100 pt-3 space-y-1">
+              <p><strong>主訴部位：</strong>右上腹部隱隱悶痛感</p>
+              <p><strong>持續時間：</strong>持續 2 天，飯後特別明顯</p>
+              <p><strong>伴隨症狀：</strong>無發燒、無嘔吐</p>
+            </div>
+            <p class="text-[11px] text-slate-400 bg-slate-50 p-2 rounded-lg">
+              ※ 本結果由 AI 輔助衛教資料庫分析提供，僅供參考，非正式醫療診斷。
+            </p>
+          </div>
         </div>
-      `).join('');
-    }
+      </div>
 
-    // ====== 初始化 ======
-    window.onload = function () {
-      renderCheckboxes();
-      updateResultCard();
-      renderClinics();
-      renderJournal();
-    };
-  </script>
-</body>
-</html>
+      <!-- 頁面快捷卡片導覽 -->
+      <div class="grid sm:grid-cols-3 gap-4 mt-8">
